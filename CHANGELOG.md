@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12 — Aired-only TV season counts + provider-accurate Watch links
+- **TV season/episode counts no longer include unaired future seasons.** TMDB stubs announced
+  seasons into a show (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5" with one
+  placeholder episode). `tmdbInfo` was setting `airedEps` / `total` = `number_of_episodes` and
+  `seasons` = `number_of_seasons`, counting those stubs as aired. New `tvAiredCounts(l)` computes
+  aired episodes/seasons from the next-episode boundary + per-season episode counts (no air dates
+  needed): episodes in seasons before the next-to-air season, plus eps already out in the airing
+  season. Results: Mighty Nein → 1 season / 8 eps (was 2 / 16); Vox Machina → 4 seasons / 48 eps
+  (was 5 / 49). `last_episode_to_air` ("Latest S…E…") and the upcoming-episode countdown are
+  unchanged. `total` for TV is now the aired count, which also makes the "new season available"
+  detection (`newSinceFinished`) fire when a season actually airs rather than when it's merely
+  announced.
+- **Shows/Movies "Watch" buttons now open the real streaming service.** They linked to TMDB's own
+  watch page (`themoviedb.org/.../watch`) via `provLink`, which looked like it would open the
+  provider but didn't. New `providerUrl(name, title)` maps the common services (Prime Video,
+  Netflix, Disney+, Hulu, Max, Apple TV, Paramount+, Peacock, Crunchyroll, HIDIVE, Tubi, YouTube)
+  to a search URL on that service for the title; anything unmapped falls back to a web search.
+  Applied to the card pills (`streamPillsTv`, now takes the title) and the detail/preview modal.
+  (The anime board already used real AniList links and is unchanged.)
+- App version → `2026.12.23a`, sw cache → `v19`.
+
 ## 2026-10 — Separate "Dub watched" counter (dubs watched vs. "On ep")
 - New per-user, per-show field `dub_seen` + `dubSeen(s)` helper: how many **dubbed** episodes you've
   actually watched, kept separate from `progress` ("On ep"), which people push ahead to mark their

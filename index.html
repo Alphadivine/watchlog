@@ -895,8 +895,12 @@ const BOARD_ID = new URLSearchParams(location.search).get("board") || "main";
    Bump APP_VERSION and prepend an entry whenever you ship features. The popup
    auto-shows once per version (tracked in localStorage), and the ✨ button in the
    header reopens it any time.                                                   */
-const APP_VERSION = "2026.10.30a";
+const APP_VERSION = "2026.12.23a";
 const WHATS_NEW = [
+  { v:"2026.12.23a", title:"Correct season counts + Watch buttons that open the right app", items:[
+    "📺 <b>Season/episode counts now only include what’s actually aired</b> — TMDB stubs in announced future seasons (e.g. a 2027 “Season 2”), which made shows read like they had more seasons out than they do. Fixed: <b>The Mighty Nein</b> now shows <b>1 season · 8 eps</b> (not 2 · 16) and <b>The Legend of Vox Machina</b> shows <b>4 seasons · 48 eps</b> (not 5 · 49). The “latest episode out” and upcoming-episode countdown are unchanged.",
+    "▶️ <b>Watch buttons open the actual streaming service</b> — on the Shows/Movies board, the provider pills (Prime Video, Netflix, Max, Disney+, Hulu, Crunchyroll, …) now take you <b>to that service with the title searched</b>, instead of landing on a TMDB page. Anything unrecognized falls back to a web search.",
+  ]},
   { v:"2026.10.30a", title:"Track the dub you’ve watched separately from “On ep”", items:[
     "🎙️ <b>New “Dub watched” counter</b> — if you bump <b>On ep</b> ahead to mark where you are overall (subs, or just your place) <i>before</i> you’ve watched the dub, the app used to call you <b>Caught up</b> when you weren’t. Now each anime has its own <b>🎙️ Dub watched</b> stepper (and an Edit field), separate from <b>On ep</b>. <b>Caught up</b> and the green <b>🆕 New dub</b> badge key off this number — so you can be <b>On ep 3</b> but <b>Dub watched 2 / 3</b> and the card correctly shows <b>🆕 New dub · Ep 3 to watch</b> until you’ve actually seen it.",
     "✅ <b>Nothing to change if you watch in lockstep</b> — Dub watched defaults to match your <b>On ep</b>, so existing shows and dub-in-step watchers behave exactly as before. You only touch it when your dub is running behind where you are overall.",
@@ -1643,6 +1647,22 @@ function tmdbProviders(det){
   const names=[]; (res.flatrate||[]).forEach(p=>{ if(!names.includes(p.provider_name)) names.push(p.provider_name); });
   return { names, link: res.link||null };
 }
+// TMDB stubs announced-but-unaired future seasons into a show (e.g. a 2027 "Season 2" / "Season 5"),
+// so number_of_seasons / number_of_episodes OVER-count what's actually out. Count only what has
+// aired, using the next-episode boundary and TMDB's per-season episode counts (no air dates needed).
+function tvAiredCounts(l){
+  const segs=(l.seasons||[]).filter(se=>se && se.season_number>=1);     // skip "Specials" (season 0)
+  if(!segs.length) return {airedEps:l.number_of_episodes||null, seasons:l.number_of_seasons||null};
+  const ne=l.next_episode_to_air;
+  if(ne && ne.season_number){
+    const before=segs.reduce((n,se)=> n + (se.season_number<ne.season_number ? (se.episode_count||0) : 0), 0);
+    const airedEps=before + Math.max(0,(ne.episode_number||1)-1);        // + eps already out in the airing season
+    const seasons=(ne.episode_number||1)>1 ? ne.season_number : ne.season_number-1;
+    return {airedEps, seasons:Math.max(0,seasons)};
+  }
+  // nothing upcoming known (Ended, or no scheduled next) → everything listed has aired
+  return {airedEps:segs.reduce((n,se)=>n+(se.episode_count||0),0)||null, seasons:segs.length||null};
+}
 // Live info for a show, shaped like airInfo() so shared code can use either.
 function tmdbInfo(s){
   const l=tlive.get(tmdbKey(s));
@@ -1656,8 +1676,9 @@ function tmdbInfo(s){
     return {cd: rel?(released?"finished":"notyet"):"unknown", at: rel?rel.getTime():null, nextEp:null, dayIndex:null, dayName:null, time:null,
       airedEps:null, total:1, banner, streaming:prov.names, provLink:prov.link, seasons:null, runtime:l.runtime||null};
   }
-  // TV
-  const total=l.number_of_episodes||null;
+  // TV — count only AIRED seasons/episodes (TMDB inflates these with announced future seasons).
+  const ac=tvAiredCounts(l);
+  const total=ac.airedEps;
   const le=l.last_episode_to_air;
   const lastEp = le ? {season:le.season_number, episode:le.episode_number} : null;   // latest episode out
   const ne=l.next_episode_to_air;
@@ -1665,11 +1686,11 @@ function tmdbInfo(s){
     const at=parseDate(ne.air_date);                 // TMDB gives a date only (no time)
     const d=at||new Date();
     return {cd:"upcoming", at: at?at.getTime():null, dayIndex:d.getDay(), dayName:DAYS[d.getDay()], time:null,
-      nextEp:{season:ne.season_number, episode:ne.episode_number}, lastEp, airedEps:total, total, banner, streaming:prov.names, provLink:prov.link, seasons:l.number_of_seasons||null, runtime:null};
+      nextEp:{season:ne.season_number, episode:ne.episode_number}, lastEp, airedEps:total, total, banner, streaming:prov.names, provLink:prov.link, seasons:ac.seasons, runtime:null};
   }
   const st=l.status;   // Returning Series | Ended | Canceled | In Production | Planned | Pilot
   const cd = (st==="Ended"||st==="Canceled") ? "finished" : (st==="Returning Series") ? "none" : "notyet";
-  return {cd, at:null, nextEp:null, lastEp, dayIndex:null, dayName:null, time:null, airedEps:total, total, banner, streaming:prov.names, provLink:prov.link, seasons:l.number_of_seasons||null, runtime:null};
+  return {cd, at:null, nextEp:null, lastEp, dayIndex:null, dayName:null, time:null, airedEps:total, total, banner, streaming:prov.names, provLink:prov.link, seasons:ac.seasons, runtime:null};
 }
 function weekSlotTv(s){
   if(s.status==="Finished") return {kind:"finished"};
@@ -1709,11 +1730,34 @@ function seasonEpCount(s, seasonNo){
   const se=l.seasons.find(x=>x.season_number===Number(seasonNo));
   return (se && se.episode_count) || null;
 }
-function streamPillsTv(a){
+// TMDB only gives a provider NAME plus a link to TMDB's OWN watch page (which misleadingly looks
+// like it'll open the service). For the services people actually use, build a URL that lands them
+// ON that service with the title searched; fall back to a web search for anything unmapped.
+function providerUrl(name, title){
+  const q=encodeURIComponent(title||"");
+  const n=(name||"").toLowerCase();
+  const map=[
+    [/prime video|amazon/, `https://www.primevideo.com/search/?phrase=${q}`],
+    [/netflix/,            `https://www.netflix.com/search?q=${q}`],
+    [/disney/,             `https://www.disneyplus.com/search?q=${q}`],
+    [/hulu/,               `https://www.hulu.com/search?q=${q}`],
+    [/hbo|\bmax\b/,        `https://play.max.com/search?q=${q}`],
+    [/apple tv/,           `https://tv.apple.com/search?term=${q}`],
+    [/paramount/,          `https://www.paramountplus.com/search/?query=${q}`],
+    [/peacock/,            `https://www.peacocktv.com/search?q=${q}`],
+    [/crunchyroll/,        `https://www.crunchyroll.com/search?q=${q}`],
+    [/hidive/,             `https://www.hidive.com/search?q=${q}`],
+    [/tubi/,               `https://tubitv.com/search/${q}`],
+    [/youtube/,            `https://www.youtube.com/results?search_query=${q}`],
+  ];
+  for(const [re,url] of map){ if(re.test(n)) return url; }
+  return `https://www.google.com/search?q=${encodeURIComponent("watch "+(title||"")+" on "+(name||""))}`;
+}
+function streamPillsTv(a, title){
   if(!a.streaming || !a.streaming.length) return "";
-  const pills=a.streaming.slice(0,4).map(n=> a.provLink
-    ? `<a class="watchpill" href="${esc(a.provLink)}" target="_blank" rel="noopener" title="Where to watch (via TMDB/JustWatch)">▶ ${esc(n)}</a>`
-    : `<span class="watchpill">▶ ${esc(n)}</span>`).join("");
+  const pills=a.streaming.slice(0,4).map(n=>
+    `<a class="watchpill" href="${esc(providerUrl(n,title))}" target="_blank" rel="noopener" title="Open ${esc(n)} and search for “${esc(title||"")}”">▶ ${esc(n)}</a>`
+  ).join("");
   return `<div class="watch">${pills}</div>`;
 }
 function showCardTv(s){
@@ -1768,7 +1812,7 @@ function showCardTv(s){
       <p class="title">${esc(s.title)}</p>
       <div class="meta">${newTag}${todayBadge}${typeTag}${relTag}${posTag}${latestTag}${behindBadge}${dayTag}${info?`<span class="tag">${movie?"⏱️":"📺"} ${esc(info)}</span>`:""}</div>
       ${cd}
-      ${streamPillsTv(a)}
+      ${streamPillsTv(a, s.title)}
       ${social}
       ${ratingRow}
       ${progRow}
@@ -3189,7 +3233,7 @@ function fillDetailsShow(s){
     $("#detailSyn").innerHTML = desc?`<p>${esc(desc)}</p>`:`<p class="hint">No synopsis available.</p>`;
     const prov=m._prov||{names:[],link:null};
     $("#detailStream").innerHTML = prov.names.length
-      ? prov.names.slice(0,6).map(n=> prov.link?`<a class="watchpill" href="${esc(prov.link)}" target="_blank" rel="noopener">▶ ${esc(n)}</a>`:`<span class="watchpill">▶ ${esc(n)}</span>`).join("")
+      ? prov.names.slice(0,6).map(n=>`<a class="watchpill" href="${esc(providerUrl(n, s.title||m.name))}" target="_blank" rel="noopener" title="Open ${esc(n)} and search for this title">▶ ${esc(n)}</a>`).join("")
       : `<span class="hint">No streaming info for your region.</span>`;
   }).catch(()=>{ if(editingKey===s.id){ $("#detailMeta").innerHTML=`<span class="hint">Details unavailable</span>`; $("#detailSyn").innerHTML=""; } });
 }

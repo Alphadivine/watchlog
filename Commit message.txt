@@ -1,16 +1,17 @@
-Add a separate "Dub watched" counter so "On ep" ahead no longer fakes "Caught up"
+Fix inflated TV season counts and make Watch buttons open the real service
 
-- New per-user field dub_seen + dubSeen(s): how many DUBBED episodes you've actually watched, kept
-  separate from "On ep" (progress), which people bump ahead to mark their overall / sub position.
-- dubSeen() falls back to progress when dub_seen is unset, so every existing show and every lockstep
-  dub-watcher behaves exactly as before — it only decouples once you use the new counter.
-- autoDubCaughtUp() and newDubInfo() now key off dubs watched, not raw progress. So "On ep 3" with
-  only 2 dubs watched now shows "🆕 New dub · Ep 3 to watch" and stays Watching, instead of a false
-  "Caught up".
-- UI: a 🎙️ "Dub watched" stepper on the anime card (own list, when a dub exists; green label to mark
-  it personal vs the shared "Latest dub" row), setDubSeen() capped at the latest dub out, and a
-  matching "Dub episodes you've watched" field in Edit (blank = track your "On ep").
-- App version 2026.10.30a; service-worker cache bumped to v18.
+- TV season/episode counts no longer include TMDB's announced-but-unaired future seasons. TMDB
+  stubs future seasons into a show (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5"
+  placeholder), and tmdbInfo was counting them as aired (airedEps/total = number_of_episodes,
+  seasons = number_of_seasons). New tvAiredCounts(l) counts only aired seasons/episodes from the
+  next-episode boundary + per-season episode counts. Mighty Nein → 1 season / 8 eps (was 2 / 16);
+  Vox Machina → 4 seasons / 48 eps (was 5 / 49). "Latest S…E…" and the upcoming countdown unchanged.
+- Shows/Movies "Watch" buttons now open the actual streaming service. They pointed at TMDB's own
+  watch page via provLink (misleading). New providerUrl(name, title) sends you to the service
+  (Prime Video, Netflix, Disney+, Hulu, Max, Apple TV, Paramount+, Peacock, Crunchyroll, HIDIVE,
+  Tubi, YouTube) with the title searched; unmapped providers fall back to a web search. Applied to
+  the card pills and the detail/preview modal. (Anime board already used real links — unchanged.)
+- App version 2026.12.23a; service-worker cache bumped to v19.
 - CHANGELOG updated
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>

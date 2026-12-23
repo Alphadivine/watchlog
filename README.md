@@ -11,7 +11,7 @@ WatchLog is a single self-contained HTML file. No build step, no framework, no s
 ## ✨ Features
 
 - **⚡ Home screen with Today / Discover / Crew** — a nav at the top drops you onto a **Today** landing screen (what's dropping today, what's up next, continue-watching, and dubs out now), a **🧭 Discover** screen (trending anime, new seasons of what you watch, and titles your crew likes that you don't track yet), and a **👥 Crew** screen (every member with a real taste-match % and per-board alignment bars — tap to open their list). The full board is still one tap away. In Discover, tap any title to **read its full details** (synopsis, genres, rating, where to stream) before adding it.
-- **🎌 Anime · 🍿 Shows · 🎬 Movies boards** — a toggle at the top switches between your anime (AniList), live-action/Western TV series, and movies — the last two from every service, powered by [TMDB](https://www.themoviedb.org). TV and movies are separate boards so films don't clutter your series list. Search any title, preview it, and track status, progress and ratings; currently-airing series get a next-episode countdown (with season · episode) and every card shows where to stream it. All three boards share your account, profiles and views.
+- **🎌 Anime · 🍿 Shows · 🎬 Movies boards** — a toggle at the top switches between your anime (AniList), live-action/Western TV series, and movies — the last two from every service, powered by [TMDB](https://www.themoviedb.org). TV and movies are separate boards so films don't clutter your series list. Search any title, preview it, and track status, progress and ratings; currently-airing series get a next-episode countdown (with season · episode) and every card shows where to stream it — the provider buttons open that service (Prime Video, Netflix, Disney+, Max, Hulu, Crunchyroll, …) with the title searched. Season and episode counts reflect only what's actually **aired** (TMDB's announced-but-unaired future seasons are not counted). All three boards share your account, profiles and views.
 - **Auto schedule from [AniList](https://anilist.co)** — add a show and it pulls the air day, air time, and a live next-episode countdown automatically.
 - **Local timezones** — everyone sees air times converted to their own timezone from UTC.
 - **Three views** — a Sun→Sat weekly calendar, a detailed list, and a poster wall.
@@ -131,4 +131,4 @@ Anime data from **[AniList](https://anilist.co)**. Movie & TV data from **[TMDB]
 
 ---
 
-_Last updated: 2026-10-30. Full change history in `CHANGELOG.md`._
+_Last updated: 2026-12-23. Full change history in `CHANGELOG.md`._
