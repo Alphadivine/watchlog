@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12 — Section persistence, dub-day picker, calendar dubs, softened far countdowns
+- **Expanded sections survive re-renders.** `captureViewState`/`restoreViewState` now snapshot and
+  restore the exact open/closed state of every section `<details>` (Finished / Dropped / Ended /
+  Recommended / New-seasons), not just `series-grp` cards. Each section got a stable `data-sec` key.
+  Fixes collapsible sections snapping shut (and the scroll jumping to top) when a render fires —
+  e.g. rating a card inside the Finished section, or a background Firestore/AniList refresh. Also
+  respects a section you deliberately closed.
+- **One-tap dub-day picker** in the "🎙️ Dub still releasing" section: a Su–Sa strip under each card
+  (`dubDayPickerRow` + `setDubDay`, action `setdubday`) sets `dub_day` in one tap (tap the lit day to
+  clear), pinning the show to that weekday in the calendar. Section note reworded accordingly. This
+  closes the gap where a Watching show with no learned dub day sat in the section with no obvious fix.
+- **Dub days in calendar export.** `addToCalendar` now prefers an anime's next predicted **dub** drop
+  (`dubSchedule().next`, all-day event via new `icsDate`) over the sub airing, and the 📅 button shows
+  whenever a dub is still releasing (not only when a sub is upcoming). PRODID/UID rebranded to WatchLog.
+- **Softened far-future TV.** New `tvFarOff(a)` (next episode > 30 days out): such shows read
+  "📅 <ep> · announced <Mon YYYY>" instead of a ticking countdown, drop out of this week's day grid
+  into "Between seasons" (`weekSlotTv`), and suppress the redundant weekday tag. Applied to
+  `showCardTv`, `weekCardTv`, `posterCardTv`.
+- **Clamped the "Dub watched" denominator** so it never shows watched-greater-than-out (`X / max(out,seen)`).
+- App version → `2026.12.23c`, sw cache → `v21`.
+
 ## 2026-12 — "New since you finished" ignores announced-but-unaired seasons
 - `newSinceFinished(s)` no longer flags a Finished show as having a new season just because TMDB
   lists an announced future season (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5"

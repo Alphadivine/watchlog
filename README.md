@@ -30,7 +30,7 @@ WatchLog is a single self-contained HTML file. No build step, no framework, no s
 - **Bulk import** from an AniList username (MyAnimeList via the AniList bridge — see notes).
 - **Genre browse, trending, search-as-you-type, filters & sorting.**
 - **Browse by release day** — in ＋ Add, tap a weekday to see everything airing that day. Works on **both the Anime board** (AniList) **and the 🍿 Shows board** (TMDB, English scripted series only — so it surfaces real shows and skips anime/news/reality/soaps/talk). Great for filling an empty slot.
-- **Ratings** with a per-show group average, **streaming links** (Crunchyroll/Netflix/etc.), **calendar (.ics) export**, and optional **browser notifications** ~1h before a show airs.
+- **Ratings** with a per-show group average, **streaming links** (Crunchyroll/Netflix/etc.), **calendar (.ics) export** (for anime, exports the next predicted **dub** drop when the dub is still releasing), and optional **browser notifications** ~1h before a show airs.
 - **Light/dark themes, per-user accent tint, and a mobile-friendly layout** (add to home screen for an app-like feel).
 
 ---
@@ -103,8 +103,9 @@ day ahead of time — so WatchLog figures it out two ways:
   dub is predicted as +7 days — shown on that day in the weekly calendar with a
   countdown (marked *est.*).
 - **Set it by hand:** open a show's **Edit** panel and pick a **Dub release day**
-  (e.g. "Saturdays"). It takes effect immediately, overrides auto-learn, and is
-  shared with the whole group.
+  (e.g. "Saturdays"), or use the **one-tap Su–Sa day strip** under cards in the
+  **"🎙️ Dub still releasing"** section. It takes effect immediately, overrides
+  auto-learn, and is shared with the whole group.
 
 Predicted dub days are estimates for the usual weekly cadence (purple in the
 calendar); sub airings from AniList are exact.
@@ -131,4 +132,4 @@ Anime data from **[AniList](https://anilist.co)**. Movie & TV data from **[TMDB]
 
 ---
 
-_Last updated: 2026-12-23 (b). Full change history in `CHANGELOG.md`._
+_Last updated: 2026-12-23 (c). Full change history in `CHANGELOG.md`._

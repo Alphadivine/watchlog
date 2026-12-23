@@ -413,6 +413,12 @@
   .dubrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   .dubrow .dublbl{font-size:12px;color:var(--muted);font-weight:700}
   .dubrow.dubseenrow .dublbl{color:#1fd67a}
+  .dub-pick-wrap{display:flex;flex-direction:column;gap:4px}
+  .dubday-pick{display:flex;align-items:center;gap:3px;flex-wrap:wrap;padding:2px 2px 2px 4px}
+  .dubday-lbl{font-size:10px;color:var(--muted);font-weight:700;margin-right:3px}
+  .dubday-btn{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-size:10px;font-weight:800;cursor:pointer;padding:0;line-height:1}
+  .dubday-btn:hover{border-color:var(--accent);color:var(--text)}
+  .dubday-btn.on{background:linear-gradient(135deg,#8b6cff,#22e0c6);color:#07130f;border-color:transparent}
   .btn.sm.addmine{padding:6px 11px;background:linear-gradient(135deg,var(--accent),var(--accent-d));color:#fff;border:0}
   .onlist{font-size:12px;color:var(--good);font-weight:700;display:inline-flex;align-items:center}
   .stepper.sm button{width:22px;height:22px;font-size:14px}
@@ -895,8 +901,14 @@ const BOARD_ID = new URLSearchParams(location.search).get("board") || "main";
    Bump APP_VERSION and prepend an entry whenever you ship features. The popup
    auto-shows once per version (tracked in localStorage), and the ✨ button in the
    header reopens it any time.                                                   */
-const APP_VERSION = "2026.12.23b";
+const APP_VERSION = "2026.12.23c";
 const WHATS_NEW = [
+  { v:"2026.12.23c", title:"Sections that stay put, one-tap dub days, cleaner countdowns", items:[
+    "📂 <b>Sections no longer collapse while you're working</b> — opening <b>Finished / Dropped / Ended</b> (or a recommended list) and then rating a card, or a background sync, used to snap the section shut and bounce you to the top. Expanded sections (and your scroll spot) now stay exactly where you left them across every re-render, on all boards.",
+    "📅 <b>One-tap dub-day picker</b> — in <b>🎙️ Dub still releasing</b>, each card now has a little Su–Sa day strip: tap the day the dub drops and it pins straight to that weekday in the calendar above (tap it again to clear). No more digging into Edit.",
+    "🗓️ <b>Dub days in your calendar export</b> — the 📅 button on an anime now exports the next <b>English dub</b> drop (as an all-day event) when the dub's still releasing, instead of the sub airing.",
+    "⏳ <b>Cleaner far-off countdowns</b> — a Shows/Movies title whose next season is announced for, say, 2027 now reads <b>“announced Mar 2027”</b> instead of a ticking “in 68 weeks,” and it waits under <b>Between seasons</b> rather than cluttering this week's calendar.",
+  ]},
   { v:"2026.12.23b", title:"“New since you finished” no longer flags un-aired seasons", items:[
     "✅ <b>Fixed a false “🆕 New season available”</b> — a Finished show was being flagged as having a new season whenever TMDB listed an <i>announced</i> future season (e.g. a 2027 “Season 2”), even though it hasn’t aired. Now it only flags a show when a later season has <b>actually aired</b> than the one you finished. So <b>The Mighty Nein</b> and <b>The Legend of Vox Machina</b> no longer sit under “New since you finished” until their next season really drops.",
   ]},
@@ -1699,6 +1711,7 @@ function weekSlotTv(s){
   if(s.status==="Finished") return {kind:"finished"};
   if(s.status==="Dropped") return {kind:"dropped"};
   const a=tmdbInfo(s);
+  if(tvFarOff(a)) return {kind:"break"};   // next season announced far out → "Between seasons", not the grid
   if(a.cd==="upcoming" && a.dayIndex!=null) return {kind:"sub", dayIndex:a.dayIndex, at:a.at||0};
   if(a.cd==="notyet") return {kind:"soon"};
   if(a.cd==="finished" && (s.mediaType||"tv")!=="movie") return {kind:"ended"};   // series finished airing
@@ -1730,6 +1743,12 @@ function newSinceFinished(s){
 // ---- Show cards (mirror the anime cards, minus the dub layer) ----
 function epLabelTv(ne){ return ne ? ("S"+ne.season+" E"+ne.episode) : ""; }
 function fmtDate(ms){ try{ return new Date(ms).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}); }catch(e){ return ""; } }
+function fmtMonthYear(ms){ try{ return new Date(ms).toLocaleDateString(undefined,{month:"short",year:"numeric"}); }catch(e){ return ""; } }
+// An upcoming TV episode announced far in advance (TMDB often stubs a next season a year out).
+// We soften these: a ticking "in 68 weeks" countdown isn't useful, and they shouldn't sit in
+// this week's day grid.
+const TV_FAR_MS = 30*864e5;   // >30 days out = "announced", not an imminent drop
+function tvFarOff(a){ return a && a.cd==="upcoming" && a.at && a.at > Date.now()+TV_FAR_MS; }
 // Episodes in a given season (from TMDB's season list), if known.
 function seasonEpCount(s, seasonNo){
   const l=tlive.get(tmdbKey(s)); if(!l || !l.seasons) return null;
@@ -1772,6 +1791,7 @@ function showCardTv(s){
   let cd="";
   if(s.status==="Dropped") cd=`<div class="countdown done">✖ Dropped</div>`;
   else if(s.status==="Finished") cd = newFlag ? `<div class="countdown soon">🆕 New season available</div>` : `<div class="countdown done">✔ Finished</div>`;
+  else if(tvFarOff(a)){ cd=`<div class="countdown done">📅 ${epLabelTv(a.nextEp)} · announced ${esc(fmtMonthYear(a.at))}</div>`; }
   else if(a.cd==="upcoming" && a.at>now){ const f=fmtCountdown(a.at); cd=`<div class="countdown ${f.soon?"soon":""}">📺 ${epLabelTv(a.nextEp)} in ${f.txt}</div>`; }
   else if(a.cd==="upcoming"){ cd=`<div class="countdown soon">🟢 ${epLabelTv(a.nextEp)} out now</div>`; }
   else if(a.cd==="notyet") cd=`<div class="countdown done">🕓 Not yet released</div>`;
@@ -1781,7 +1801,7 @@ function showCardTv(s){
   const today=a.cd==="upcoming" && isSameLocalDay(a.at);
   const typeTag=`<span class="tag">${movie?"🎬 Movie":"📺 Series"}</span>`;
   const newTag = newFlag ? `<span class="tag newtag" title="A new season has arrived since you marked this Finished">🆕 New season</span>` : "";
-  const dayTag=(!movie && a.dayName)?`<span class="tag day">📆 ${a.dayName}</span>`:"";
+  const dayTag=(!movie && a.dayName && !tvFarOff(a))?`<span class="tag day">📆 ${a.dayName}</span>`:"";
   const todayBadge=today?`<span class="tag todaytag">🔴 Today</span>`:"";
   const info= movie ? (a.runtime?`${a.runtime} min`:"") : (a.seasons?`${a.seasons} season${a.seasons>1?"s":""}${a.total?` · ${a.total} eps`:""}`:(a.total?`${a.total} eps`:""));
   const relTag = (movie && a.at) ? `<span class="tag day">📅 ${a.cd==="notyet"?"Releases ":""}${esc(fmtDate(a.at))}</span>` : "";
@@ -1837,6 +1857,7 @@ function weekCardTv(s){
   let cd="";
   if(slot.kind==="dropped") cd=`<span class="wk-cd done">✖ dropped</span>`;
   else if(slot.kind==="finished") cd=`<span class="wk-cd done">✔ ${movie?"seen":"finished"}</span>`;
+  else if(tvFarOff(a)) cd=`<span class="wk-cd done">📅 ${esc(fmtMonthYear(a.at))}</span>`;
   else if(a.cd==="upcoming" && a.at>now){ const f=fmtCountdown(a.at); cd=`<span class="wk-cd ${f.soon?"soon":""}">⏳ ${f.txt}</span>`; }
   else if(a.cd==="upcoming") cd=`<span class="wk-cd soon">🟢 out now</span>`;
   else if(slot.kind==="soon") cd=`<span class="wk-cd done">🔜 not yet out</span>`;
@@ -1858,7 +1879,8 @@ function weekCardTv(s){
 function posterCardTv(s){
   const a=tmdbInfo(s); const movie=(s.mediaType||"tv")==="movie";
   let badge="";
-  if(a.cd==="upcoming" && a.at){ const f=fmtCountdown(a.at); badge=`<span class="pcd ${f.soon?"soon":""}">${f.txt}</span>`; }
+  if(tvFarOff(a)){ badge=`<span class="pcd">${esc(fmtMonthYear(a.at))}</span>`; }
+  else if(a.cd==="upcoming" && a.at){ const f=fmtCountdown(a.at); badge=`<span class="pcd ${f.soon?"soon":""}">${f.txt}</span>`; }
   else if(a.cd==="finished") badge=`<span class="pcd done">done</span>`;
   const bg=s.cover?`background-image:url('${esc(s.cover)}')`:"";
   const today=a.cd==="upcoming" && isSameLocalDay(a.at);
@@ -2128,7 +2150,7 @@ function seqCardHTML(m){
 function newSeasonsCalloutHTML(){
   if(boardKind!=="anime" || isReadOnly() || !newSeasonsList.length) return "";
   // Collapsed by default so it doesn't dominate the board — a one-line bar with the count.
-  return `<details class="finished-sec newseasons-sec"><summary>🆕 New seasons for your anime · ${newSeasonsList.length} <span style="font-weight:400;opacity:.7">— sequels not on your list yet</span></summary>
+  return `<details class="finished-sec newseasons-sec" data-sec="newseasons"><summary>🆕 New seasons for your anime · ${newSeasonsList.length} <span style="font-weight:400;opacity:.7">— sequels not on your list yet</span></summary>
     <div class="grid-list">${newSeasonsList.map(seqCardHTML).join("")}</div></details>`;
 }
 
@@ -2164,7 +2186,7 @@ function recsCalloutHTML(){
   if(!usingCloud || isReadOnly()) return "";
   const list=recsForBoard();
   if(!list.length) return "";
-  return `<details class="finished-sec recs-sec" open><summary>📬 Recommended to you · ${list.length}</summary><div class="grid-list">${list.map(recCardHTML).join("")}</div></details>`;
+  return `<details class="finished-sec recs-sec" data-sec="recs" open><summary>📬 Recommended to you · ${list.length}</summary><div class="grid-list">${list.map(recCardHTML).join("")}</div></details>`;
 }
 // "Ep X / Y" — the episode this person is on, out of what's aired so far (or the season total
 // when finished). Used across Weekly / List / Posters so a card always shows where someone is,
@@ -2281,7 +2303,7 @@ function showCard(s){
       ${social}
       ${ratingRow}
       ${(animeFmt(s)!=="MOVIE" && !ro)?`<div class="dubrow"><span class="dublbl">🎙️ Latest dub</span><span class="stepper"><button data-act="dubdec" data-id="${s.id}">−</button><span>Ep ${dub?dub.ep:0}</span><button data-act="dubinc" data-id="${s.id}">＋</button></span></div>`:""}
-      ${(animeFmt(s)!=="MOVIE" && !ro && dub)?`<div class="dubrow dubseenrow"><span class="dublbl" title="How many dubbed episodes YOU'VE actually watched — separate from 'On ep', which can run ahead if you track subs or your overall position. This is what decides 'Caught up' and the 🆕 new-dub badge.">🎙️ Dub watched</span><span class="stepper"><button data-act="dubseendec" data-id="${s.id}">−</button><span>${dubSeen(s)} / ${dub.ep}</span><button data-act="dubseeninc" data-id="${s.id}">＋</button></span></div>`:""}
+      ${(animeFmt(s)!=="MOVIE" && !ro && dub)?`<div class="dubrow dubseenrow"><span class="dublbl" title="How many dubbed episodes YOU'VE actually watched — separate from 'On ep', which can run ahead if you track subs or your overall position. This is what decides 'Caught up' and the 🆕 new-dub badge.">🎙️ Dub watched</span><span class="stepper"><button data-act="dubseendec" data-id="${s.id}">−</button><span>${dubSeen(s)} / ${Math.max(dub.ep, dubSeen(s))}</span><button data-act="dubseeninc" data-id="${s.id}">＋</button></span></div>`:""}
       ${animeFmt(s)==="MOVIE" ? "" : `<div class="prog">
         <span class="lbl">On ep</span>
         ${ro
@@ -2293,7 +2315,7 @@ function showCard(s){
         ${addMine}
         ${canRecommend()?`<button class="icon-btn" data-act="rec" data-id="${s.id}" title="Recommend to a friend">💌</button>`:""}
         ${ro?"":`<button class="icon-btn" data-act="edit" data-id="${s.id}" title="Edit">✏️</button>`}
-        ${a.cd==="upcoming"?`<button class="icon-btn" data-act="cal" data-id="${s.id}" title="Add next episode to calendar">📅</button>`:""}
+        ${(a.cd==="upcoming" || (animeFmt(s)!=="MOVIE" && dubSchedule(s.anilistId) && !dubComplete(s)))?`<button class="icon-btn" data-act="cal" data-id="${s.id}" title="Add the next drop to your calendar">📅</button>`:""}
         ${s.site_url||s.siteUrl?`<a class="icon-btn" href="${esc(s.site_url||s.siteUrl)}" target="_blank" title="AniList page">🔗</a>`:""}
       </div>
     </div></div>`;
@@ -2408,6 +2430,15 @@ function weekCard(s){
     </div>
   </button>`;
 }
+// A compact one-tap dub-day picker, shown under cards in the "Dub still releasing" section so a show
+// with no known dub day is one tap from pinning to its weekday above (tap the lit day again to clear).
+function dubDayPickerRow(s){
+  if((s.kind||"anime")!=="anime" || isReadOnly()) return "";
+  const cur=(s.dub_day!=null && s.dub_day!=="") ? Number(s.dub_day) : null;
+  const DOW=["Su","Mo","Tu","We","Th","Fr","Sa"];
+  const btns=DOW.map((d,i)=>`<button type="button" class="dubday-btn${cur===i?" on":""}" data-act="setdubday" data-id="${s.id}" data-day="${i}" title="Dub drops on ${DAYS[i]}">${d}</button>`).join("");
+  return `<div class="dubday-pick"><span class="dubday-lbl">📅 Dub day</span>${btns}</div>`;
+}
 function renderWeek(){
   const root=$("#viewRoot");
   const list=visibleShows();
@@ -2457,8 +2488,8 @@ function renderWeek(){
       <div class="week-loose">${renderGrouped(dubWait, weekCard)}</div>`;
   }
   if(dubReleasing.length){
-    html+=`<h3 class="sec-h">🎙️ Dub still releasing <span class="sec-note">English dub rolling out weekly — move it to Watching (or set a dub day in Edit) to pin it to its day above</span></h3>
-      <div class="week-loose">${renderGrouped(dubReleasing, weekCard)}</div>`;
+    html+=`<h3 class="sec-h">🎙️ Dub still releasing <span class="sec-note">English dub rolling out weekly — tap a day below to pin it to that weekday in the calendar above</span></h3>
+      <div class="week-loose">${dubReleasing.map(s=>`<div class="dub-pick-wrap">${weekCard(s)}${dubDayPickerRow(s)}</div>`).join("")}</div>`;
   }
   if(onBreak.length){
     const breakNote = boardKind==="show" ? "returning series waiting on a new season, or fully caught up" : "between seasons, waiting on a new season, or fully caught up";
@@ -2475,10 +2506,10 @@ function renderWeek(){
   }
   const finRest = finished.filter(s=>!nsSet.has(s));
   if(finRest.length){
-    html+=`<details class="finished-sec"><summary>✔ Finished · ${finRest.length}</summary><div class="week-loose">${renderGrouped(finRest, weekCard)}</div></details>`;
+    html+=`<details class="finished-sec" data-sec="finished"><summary>✔ Finished · ${finRest.length}</summary><div class="week-loose">${renderGrouped(finRest, weekCard)}</div></details>`;
   }
   if(dropped.length){
-    html+=`<details class="finished-sec dropped-sec"><summary>✖ Dropped · ${dropped.length}</summary><div class="week-loose">${renderGrouped(dropped, weekCard)}</div></details>`;
+    html+=`<details class="finished-sec dropped-sec" data-sec="dropped"><summary>✖ Dropped · ${dropped.length}</summary><div class="week-loose">${renderGrouped(dropped, weekCard)}</div></details>`;
   }
   root.innerHTML=html;
 }
@@ -2509,13 +2540,13 @@ function renderList(){
   html += activeMain.length ? `<div class="grid-list">${renderGrouped(activeMain, showCard)}</div>`
                            : ((ended.length||newSeason.length||nsHtml||recHtml) ? "" : `<div class="hint" style="padding:24px 4px">Nothing active right now — see Finished / Dropped below.</div>`);
   if(ended.length){
-    html += `<details class="finished-sec" open><summary>✅ Ended · ${ended.length} <span style="font-weight:400;opacity:.7">— no more episodes</span></summary><div class="grid-list">${renderGrouped(ended, showCard)}</div></details>`;
+    html += `<details class="finished-sec" data-sec="ended" open><summary>✅ Ended · ${ended.length} <span style="font-weight:400;opacity:.7">— no more episodes</span></summary><div class="grid-list">${renderGrouped(ended, showCard)}</div></details>`;
   }
   if(finished.length){
-    html += `<details class="finished-sec"><summary>✔ Finished · ${finished.length}</summary><div class="grid-list">${renderGrouped(finished, showCard)}</div></details>`;
+    html += `<details class="finished-sec" data-sec="finished"><summary>✔ Finished · ${finished.length}</summary><div class="grid-list">${renderGrouped(finished, showCard)}</div></details>`;
   }
   if(dropped.length){
-    html += `<details class="finished-sec dropped-sec"><summary>✖ Dropped · ${dropped.length}</summary><div class="grid-list">${renderGrouped(dropped, showCard)}</div></details>`;
+    html += `<details class="finished-sec dropped-sec" data-sec="dropped"><summary>✖ Dropped · ${dropped.length}</summary><div class="grid-list">${renderGrouped(dropped, showCard)}</div></details>`;
   }
   root.innerHTML=html;
 }
@@ -2588,15 +2619,20 @@ function renderProfiles(){
    the page back to the top and collapse any expanded series card — as if the page
    had just reloaded. Snapshot the scroll position and which series are open, then
    put them back after the rebuild. */
+// Stable key for an expandable: a season-group (data-grp) or a named section (data-sec,
+// e.g. Finished / Dropped / Ended / Recommended). We record EXACT open/closed state so a
+// re-render (rating, a Firestore sync, an auto-refresh) can't collapse a section you're working
+// in — nor re-open one you deliberately closed.
+function vsKey(d){ return d.dataset.grp ? ("g:"+d.dataset.grp) : (d.dataset.sec ? ("s:"+d.dataset.sec) : null); }
 function captureViewState(){
-  let open=null;
-  try{ open=new Set([...document.querySelectorAll("#viewRoot details.series-grp[open]")].map(d=>d.dataset.grp).filter(Boolean)); }catch(e){}
+  const open={};
+  try{ document.querySelectorAll("#viewRoot details[data-grp], #viewRoot details[data-sec]").forEach(d=>{ const k=vsKey(d); if(k) open[k]=d.open; }); }catch(e){}
   return { open, y: window.scrollY || document.documentElement.scrollTop || 0 };
 }
 function restoreViewState(st){
   if(!st) return;
   try{
-    if(st.open && st.open.size) document.querySelectorAll("#viewRoot details.series-grp").forEach(d=>{ if(d.dataset.grp && st.open.has(d.dataset.grp)) d.open=true; });
+    if(st.open) document.querySelectorAll("#viewRoot details[data-grp], #viewRoot details[data-sec]").forEach(d=>{ const k=vsKey(d); if(k && (k in st.open)) d.open=st.open[k]; });
   }catch(e){}
   if(st.y) try{ window.scrollTo(0, st.y); }catch(e){}
 }
@@ -3144,6 +3180,14 @@ async function setDubSeen(id,delta){
   try{ await store.update(id,{dub_seen:val}); }catch(e){ toast(saveErr(e)); }
   autoDubCaughtUp();   // catching up to (or dropping behind) the latest dub flips your status
 }
+// One-tap dub release day (shared with the group). Tapping the already-set day clears it back to Auto.
+async function setDubDay(id, day){
+  const s=shows.find(x=>x.id===id); if(!s) return;
+  const d=Number(day);
+  s.dub_day = (Number(s.dub_day)===d) ? null : d;
+  render();
+  try{ await store.update(id,{dub_day:s.dub_day}); }catch(e){ toast(saveErr(e)); }
+}
 // Auto-advance dub status: when you've watched up to (or past) the latest DUBBED episode,
 // mark the show "Caught up"; when a newer dub drops ahead of you, flip it back to "Watching".
 // Scope: only your OWN anime, only between Watching <-> Caught up (never touches Plan to watch /
@@ -3385,18 +3429,37 @@ async function setRating(id,val){
 /* ---------------- Calendar (.ics) ---------------- */
 function pad2(n){ return String(n).padStart(2,"0"); }
 function icsStamp(d){ return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+"T"+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+"00Z"; }
+function icsDate(ms){ const d=new Date(ms); return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()); }  // local all-day date
 function addToCalendar(id){
   const s=shows.find(x=>x.id===id); if(!s) return;
-  const a=infoOf(s); if(a.cd!=="upcoming" || a.at==null){ toast("No upcoming episode to add"); return; }
-  const start=new Date(a.at), end=new Date(a.at+30*60000);
   const isShow=(s.kind||"anime")==="show";
-  const epTxt=isShow ? epLabelTv(a.nextEp) : ("Ep "+a.nextEp);
-  const epId=isShow ? (a.nextEp?a.nextEp.season+"x"+a.nextEp.episode:"ep") : a.nextEp;
-  const title=s.title+" — "+epTxt;
-  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//AnimeTracker//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
-    "UID:"+s.id+"-"+epId+"@animetracker","DTSTAMP:"+icsStamp(new Date()),
-    "DTSTART:"+icsStamp(start),"DTEND:"+icsStamp(end),"SUMMARY:"+title,
-    "DESCRIPTION:New episode airing — tracked in WatchLog.","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  let at=null, summary=null, epId=null, desc="New episode airing — tracked in WatchLog.", allDay=false;
+  // Dub-first: for an anime whose English dub is still releasing, export the next predicted DUB drop
+  // (an all-day event, since dubs have no published time) rather than the sub airing.
+  if(!isShow){
+    const ds=dubSchedule(s.anilistId), dl=dubLatest(s.anilistId);
+    if(ds && ds.next && !dubComplete(s)){
+      at=ds.next.getTime(); allDay=true;
+      const nextDubEp=(dl?dl.ep:0)+1, est=ds.source!=="manual";
+      summary=s.title+" — 🎙️ Dub Ep "+nextDubEp+(est?" (est.)":"");
+      epId="dub"+nextDubEp;
+      desc="Predicted English dub drop"+(est?" (estimated day)":"")+" — tracked in WatchLog.";
+    }
+  }
+  if(at==null){
+    const a=infoOf(s); if(a.cd!=="upcoming" || a.at==null){ toast("No upcoming episode or dub drop to add"); return; }
+    at=a.at;
+    const epTxt=isShow ? epLabelTv(a.nextEp) : ("Ep "+a.nextEp);
+    epId=isShow ? (a.nextEp?a.nextEp.season+"x"+a.nextEp.episode:"ep") : a.nextEp;
+    summary=s.title+" — "+epTxt;
+  }
+  const when = allDay
+    ? ["DTSTART;VALUE=DATE:"+icsDate(at), "DTEND;VALUE=DATE:"+icsDate(at+864e5)]
+    : ["DTSTART:"+icsStamp(new Date(at)), "DTEND:"+icsStamp(new Date(at+30*60000))];
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//WatchLog//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+    "UID:"+s.id+"-"+epId+"@watchlog","DTSTAMP:"+icsStamp(new Date()),
+    when[0],when[1],"SUMMARY:"+summary,
+    "DESCRIPTION:"+desc,"END:VEVENT","END:VCALENDAR"].join("\r\n");
   const blob=new Blob([ics],{type:"text/calendar"});
   const url=URL.createObjectURL(blob), link=document.createElement("a");
   link.href=url; link.download=s.title.replace(/[^a-z0-9]+/gi,"_")+"_"+epId+".ics";
@@ -3685,6 +3748,7 @@ document.addEventListener("click",e=>{
   else if(act==="dismissrec") dismissRec(id);
   else if(act==="dubinc") setDub(id,1); else if(act==="dubdec") setDub(id,-1);
   else if(act==="dubseeninc") setDubSeen(id,1); else if(act==="dubseendec") setDubSeen(id,-1);
+  else if(act==="setdubday") setDubDay(id, b.dataset.day);
   else if(act==="addmine") addFromShow(id);
   else if(act==="edit") openEdit(id); else if(act==="cal") addToCalendar(id);
 });
