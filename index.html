@@ -895,8 +895,11 @@ const BOARD_ID = new URLSearchParams(location.search).get("board") || "main";
    Bump APP_VERSION and prepend an entry whenever you ship features. The popup
    auto-shows once per version (tracked in localStorage), and the ✨ button in the
    header reopens it any time.                                                   */
-const APP_VERSION = "2026.12.23a";
+const APP_VERSION = "2026.12.23b";
 const WHATS_NEW = [
+  { v:"2026.12.23b", title:"“New since you finished” no longer flags un-aired seasons", items:[
+    "✅ <b>Fixed a false “🆕 New season available”</b> — a Finished show was being flagged as having a new season whenever TMDB listed an <i>announced</i> future season (e.g. a 2027 “Season 2”), even though it hasn’t aired. Now it only flags a show when a later season has <b>actually aired</b> than the one you finished. So <b>The Mighty Nein</b> and <b>The Legend of Vox Machina</b> no longer sit under “New since you finished” until their next season really drops.",
+  ]},
   { v:"2026.12.23a", title:"Correct season counts + Watch buttons that open the right app", items:[
     "📺 <b>Season/episode counts now only include what’s actually aired</b> — TMDB stubs in announced future seasons (e.g. a 2027 “Season 2”), which made shows read like they had more seasons out than they do. Fixed: <b>The Mighty Nein</b> now shows <b>1 season · 8 eps</b> (not 2 · 16) and <b>The Legend of Vox Machina</b> shows <b>4 seasons · 48 eps</b> (not 5 · 49). The “latest episode out” and upcoming-episode countdown are unchanged.",
     "▶️ <b>Watch buttons open the actual streaming service</b> — on the Shows/Movies board, the provider pills (Prime Video, Netflix, Max, Disney+, Hulu, Crunchyroll, …) now take you <b>to that service with the title searched</b>, instead of landing on a TMDB page. Anything unrecognized falls back to a web search.",
@@ -1717,8 +1720,11 @@ function newSinceFinished(s){
   if(a.cd==="unknown") return false;                                   // TMDB data not loaded yet
   if(s.fin_seasons!=null && a.seasons!=null && a.seasons > s.fin_seasons) return true;
   if(s.fin_eps!=null && a.total!=null && a.total > s.fin_eps) return true;
-  if(s.fin_eps==null && s.fin_seasons==null && a.cd==="upcoming") return true;   // legacy: no snapshot
-  return false;
+  if(s.fin_seasons!=null || s.fin_eps!=null) return false;             // had a snapshot and nothing grew
+  // Legacy (no snapshot): a new season has ARRIVED only if a later season has actually AIRED than the
+  // one you watched through — NOT merely an announced/upcoming future season TMDB has stubbed in
+  // (e.g. a 2027 "Season 2"). Compare the latest AIRED episode's season to where you finished.
+  return !!(a.lastEp && a.lastEp.season > (s.season||1));
 }
 
 // ---- Show cards (mirror the anime cards, minus the dub layer) ----

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 — "New since you finished" ignores announced-but-unaired seasons
+- `newSinceFinished(s)` no longer flags a Finished show as having a new season just because TMDB
+  lists an announced future season (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5"
+  stub). The legacy no-snapshot branch previously returned true whenever `tmdbInfo().cd === "upcoming"`,
+  which is set for any scheduled next episode — including one a year away. Now, with no finish
+  snapshot, it only returns true when the latest **aired** episode (`last_episode_to_air`) is in a
+  later season than the one you watched through (`s.season`). It also stops the legacy branch from
+  running when a partial finish snapshot exists. Snapshot-based detection is unchanged (and, since
+  `total`/`seasons` are now aired-only from the v2026.12.23a fix, fires when a season actually airs).
+- App version → `2026.12.23b`, sw cache → `v20`.
+
 ## 2026-12 — Aired-only TV season counts + provider-accurate Watch links
 - **TV season/episode counts no longer include unaired future seasons.** TMDB stubs announced
   seasons into a show (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5" with one

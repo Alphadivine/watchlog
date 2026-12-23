@@ -1,17 +1,14 @@
-Fix inflated TV season counts and make Watch buttons open the real service
+Stop "New since you finished" from flagging announced-but-unaired seasons
 
-- TV season/episode counts no longer include TMDB's announced-but-unaired future seasons. TMDB
-  stubs future seasons into a show (e.g. The Mighty Nein's 2027 "Season 2", Vox Machina's "Season 5"
-  placeholder), and tmdbInfo was counting them as aired (airedEps/total = number_of_episodes,
-  seasons = number_of_seasons). New tvAiredCounts(l) counts only aired seasons/episodes from the
-  next-episode boundary + per-season episode counts. Mighty Nein → 1 season / 8 eps (was 2 / 16);
-  Vox Machina → 4 seasons / 48 eps (was 5 / 49). "Latest S…E…" and the upcoming countdown unchanged.
-- Shows/Movies "Watch" buttons now open the actual streaming service. They pointed at TMDB's own
-  watch page via provLink (misleading). New providerUrl(name, title) sends you to the service
-  (Prime Video, Netflix, Disney+, Hulu, Max, Apple TV, Paramount+, Peacock, Crunchyroll, HIDIVE,
-  Tubi, YouTube) with the title searched; unmapped providers fall back to a web search. Applied to
-  the card pills and the detail/preview modal. (Anime board already used real links — unchanged.)
-- App version 2026.12.23a; service-worker cache bumped to v19.
+- newSinceFinished(s) no longer treats an announced future season as a new one that has arrived.
+  The legacy no-snapshot branch returned true whenever tmdbInfo().cd === "upcoming" (set for ANY
+  scheduled next episode, even one in 2027). Now, with no finish snapshot, it returns true only when
+  the latest AIRED episode (last_episode_to_air) is in a later season than the one you finished
+  (s.season). Also stops that branch from running when a partial finish snapshot exists.
+- Fixes The Mighty Nein and The Legend of Vox Machina incorrectly appearing under "New since you
+  finished" because TMDB lists 2027 "Season 2" / "Season 5" stubs. They'll reappear there when a new
+  season actually airs.
+- App version 2026.12.23b; service-worker cache bumped to v20.
 - CHANGELOG updated
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
